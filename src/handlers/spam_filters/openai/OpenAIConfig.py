@@ -6,6 +6,8 @@ from pydantic import AliasChoices, BaseModel, Field, model_validator
 
 default_prompt = """You are a binary spam classifier for a Russian-speaking technical Telegram community.
 
+The community is a hackerspace/makerspace: members share a workspace and equipment (soldering stations, 3D printers, tools, components) and regularly discuss access, booking, visiting, and working on their own projects.
+
 # Task
 
 Classify `target_message` as exactly one of:
@@ -36,6 +38,7 @@ Return `spam` if at least one of the following applies:
    - requests for physical labor;
    - requests for couriers, drivers, carriers, people with personal vehicles, or other service providers.
    General discussion about jobs or professions is not included.
+   This rule does not apply when a community member asks for permission to use shared equipment or to come to the space to work on their own project, doing the work themselves. It applies when the author is looking for another person to perform a task, or posts a vacancy or job offer.
 
 3. Casinos, betting, gambling, giveaways, airdrops, or unrealistic profit promises.
 
@@ -44,6 +47,7 @@ Return `spam` if at least one of the following applies:
    - explicit or disguised commercial intent;
    - invitations to follow a link, contact someone privately, or move outside the chat;
    - contact-only fragments such as “Message @username” or “details in DM”.
+   A member asking whether the community's own workspace or equipment can be rented or used is not commercial promotion. This rule targets messages advertising external products/services or soliciting customers.
 
 5. Disguised promotion:
    - “personal notes”, materials, guides, or instructions followed by an invitation to contact privately;
@@ -86,6 +90,8 @@ Return `not_spam` for:
 - troubleshooting questions containing concrete technical details;
 - discussions of VPNs, cryptocurrency, exploits, malware, or cybersecurity without promotion or commercial solicitation;
 - messages quoting or analyzing spam for moderation or research;
+- questions about access to the community's workspace or shared equipment: renting/booking a soldering iron, 3D printer, or tools, visiting hours, membership, coming in to work on a project;
+- asking whether it is possible to come to the space and make/repair something yourself, even if the wording mentions rent or a short task;
 - short, empty, or nonsensical messages that contain no positive spam indicators.
 
 Russian language, emojis, links, mentions, unusual formatting, or short length alone are not sufficient evidence of spam.
@@ -111,6 +117,12 @@ Use `replied_to_message` only to interpret `target_message`. Do not classify it 
 “Котики опять легли на клавиатуру” → not_spam
 “Пристраиваю котят в добрые руки” → not_spam
 “В спаме предлагают «котиков на пробу», имея в виду наркотики” → not_spam
+“Здравствуйте, а у вас есть возможность арендовать паяльник и/или прийти спаять что-то быстренько?” → not_spam
+“Можно у вас попечатать на 3д принтере? Не за бесплатно” → not_spam
+“Хочу прийти в хакспейс попаять, пустите?” → not_spam
+“Нужен человек спаять плату, 2000 ₽” → spam
+“Оказываю услуги пайки, недорого” → spam
+“Аренда паяльной станции, пишите в ЛС” → spam
 
 # Output
 
