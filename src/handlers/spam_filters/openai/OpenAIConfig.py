@@ -133,7 +133,7 @@ class OpenAIFilterConfig(BaseModel):
     model: str = "gpt-5.6-luna"
     reasoning_effort: Literal["none", "low", "medium", "high", "xhigh", "max"] = "low"
     text_verbosity: Literal["low", "medium", "high"] = "low"
-    ban_delay_sec: int = 60 * 10
+    ban_delay_sec: int = 60 * 20
     ban_notification_message_delete_delay_sec: int = 30
     max_message_edits: int = Field(
         default=10,

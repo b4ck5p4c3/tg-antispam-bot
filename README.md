@@ -26,6 +26,10 @@ Edits 1–10 are checked normally; edit 11 deletes the message and bans its auth
 external spam checks. Restart the bot after changing the configuration.
 Telegram does not provide versions from before the bot started recording them.
 
+When OpenAI classifies a message as spam, the bot deletes it and restricts the author. If the restriction is still
+active after the ban delay (20 minutes by default), the author is banned. If the restriction is lifted before then,
+the ban is cancelled and the author is added to trusted users.
+
 ## How to run it without B4CKSP4CE infrastructure
 
 1. Clone the repository and navigate to the project directory `cd tg_antispam_bot`

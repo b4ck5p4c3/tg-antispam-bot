@@ -1,4 +1,6 @@
-from telegram import ChatPermissions
+from telegram import ChatMember, ChatPermissions
+from telegram.constants import ChatMemberStatus
+from telegram.error import TelegramError
 from telegram.ext import CallbackContext
 from telegram.helpers import escape_markdown
 
@@ -78,8 +80,48 @@ class OpenAISpamFilter(SpamFilter):
             self.openai_config.ban_notification_message_delete_delay_sec,
         )
         context.job_queue.run_once(
-            lambda job_context: self.telegram_helper.ban_message_author(job_context, update.effective_message),
+            lambda job_context: self._ban_if_still_restricted(update, job_context),
             self._ban_delay_seconds,
+        )
+
+    async def _ban_if_still_restricted(self, update: EnrichedUpdate, context: CallbackContext) -> None:
+        message = update.effective_message
+        user = self.telegram_helper.extract_message_user(message)
+        if user is None:
+            await self.telegram_helper.ban_message_author(context, message)
+            return
+
+        try:
+            member = await context.bot.get_chat_member(message.chat_id, user.id)
+        except TelegramError as error:
+            self.logger.warning(
+                "Failed to check restriction for user %s in chat %s: %s; banning user",
+                user.id,
+                message.chat_id,
+                error,
+            )
+            await self.telegram_helper.ban_message_author(context, message)
+            return
+
+        if self._is_mute_lifted(member):
+            self.logger.info(
+                "OpenAI ban cancelled for user %s in chat %s: mute was lifted, trusting user",
+                user.id,
+                message.chat_id,
+            )
+            self.state.trust(user.id)
+            return
+
+        await self.telegram_helper.ban_message_author(context, message)
+
+    @staticmethod
+    def _is_mute_lifted(member: ChatMember) -> bool:
+        if member.status == ChatMemberStatus.RESTRICTED:
+            return member.can_send_messages
+        return member.status in (
+            ChatMemberStatus.MEMBER,
+            ChatMemberStatus.ADMINISTRATOR,
+            ChatMemberStatus.OWNER,
         )
 
     def _prepare_message_input(self, update: EnrichedUpdate) -> OpenAIMessageInput:
